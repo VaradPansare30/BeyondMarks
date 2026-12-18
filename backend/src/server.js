@@ -10,6 +10,10 @@ app.use(express.json());
 
 const PORT = process.env.PORT || 4000;
 
+// Register assessment routes
+const assessmentRoutes = require("./routes/assessmentRoutes");
+app.use("/api/assessment", assessmentRoutes);
+
 // Health-check route
 app.get("/api/health", (req, res) => {
     res.status(200).json({

@@ -4,7 +4,7 @@ This document records the development activities, AI-assisted tasks, technical d
 
 ## Activity 1: Project Ideation and Initial Structure Planning
 
-**Date:** 18 December 2026  
+**Date:** 17 December 2026  
 **AI Tool:** CodeZero
 
 ### Objective
@@ -75,6 +75,35 @@ Successfully integrated the backend with MongoDB Atlas and populated the BeyondM
 - Database seeding script executed successfully.
 - Terminal confirmed successful insertion of all 21 question documents.
 - Frontend and backend continued to run together through the root-level development command.
+
+---
+
+### Activity 4: Assessment API Development and Testing
+
+**Date:** 18 December 2026
+
+**AI Tools Used:** CodeZero and ChatGPT
+
+**Work Completed:**
+- Developed the Assessment API using Node.js and Express.
+- Implemented random selection of 3 questions from MongoDB.
+- Added configurable question count with a default value of 3.
+- Ensured that correct answers, reference explanations, key concepts, and misconceptions are not exposed to the frontend.
+- Implemented response handling for successful retrieval, empty question collections, and database errors.
+- Registered the assessment routes in the main server file.
+- Added `Cache-Control: no-store` to prevent caching of assessment responses.
+
+**AI-Assisted Development:**
+- Used CodeZero to generate the initial API implementation.
+- Used ChatGPT to review the generated code and identify issues.
+- Improved question-count validation, imports, response handling, route registration, and data protection based on the review.
+
+**Testing and Verification:**
+- Tested `GET /api/assessment/questions` through a web browser.
+- Successfully retrieved 3 randomly selected questions from MongoDB.
+- Verified that only public question fields were returned and evaluation-related fields remained hidden.
+
+**Result:** Assessment API successfully implemented and tested. Ready to proceed with frontend assessment interface development.
 
 ---
 
