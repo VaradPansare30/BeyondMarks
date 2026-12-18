@@ -1,0 +1,1 @@
+﻿Development Log (CodeZero Assistance)
