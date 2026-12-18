@@ -51,4 +51,31 @@ Successfully established the initial BeyondMarks codebase and published it to Gi
 
 ---
 
+## Activity 3: Question Bank Development and Database Integration
+
+**Date:** 18 December 2026  
+**AI Tool:** ChatGPT (for selected development guidance)
+
+### Objective
+To develop the initial question bank and integrate MongoDB for storing and managing assessment questions.
+
+### Work Performed
+- Created a question bank containing 21 Science questions with varying difficulty levels.
+- Structured each question with multiple-choice options, correct answers, reference explanations, key concepts, and common misconceptions.
+- Designed a Mongoose schema to define the structure of assessment questions.
+- Configured MongoDB Atlas and established a connection between the backend and the database.
+- Implemented a database seeding script to insert questions from the local question bank into MongoDB.
+- Configured root-level npm scripts to run the frontend and backend simultaneously and execute the database seeding process.
+
+### Outcome
+Successfully integrated the backend with MongoDB Atlas and populated the BeyondMarks database with 21 assessment questions.
+
+### Verification
+- MongoDB connection was established successfully.
+- Database seeding script executed successfully.
+- Terminal confirmed successful insertion of all 21 question documents.
+- Frontend and backend continued to run together through the root-level development command.
+
+---
+
 *Further development activities and CodeZero-assisted tasks will be documented as the project progresses.*
