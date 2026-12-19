@@ -10,10 +10,36 @@
 }
 
 .welcome-nav,
-.assessment-header {
+.assessment-header-actions {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 24px;
+}
+
+.assessment-header-actions p {
+  margin: 0;
+}
+
+.exit-button {
+  padding: 10px 20px;
+  background: transparent;
+  color: #dc3545;
+  border: 1px solid #dc3545;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.exit-button:hover {
+  background: #dc3545;
+  color: white;
+}
+
+.exit-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .brand-name {
@@ -375,7 +401,6 @@
   }
 }
 
-
 /* Submission Confirmation */
 
 .submission-page {
@@ -400,4 +425,30 @@
   color: #737b8f;
   line-height: 1.7;
   margin-top: 10px;
+}
+
+/* Retake Assessment Button */
+
+.retake-button {
+  margin-top: 25px;
+  padding: 14px 28px;
+  background: #6558e8;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.retake-button:hover {
+  background: #5144d0;
+  transform: translateY(-2px);
+}
+
+.retake-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
 }

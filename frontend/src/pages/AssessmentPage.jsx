@@ -8,30 +8,123 @@ import ExplanationInput from "../components/Assessment/ExplanationInput";
 import AssessmentNavigation from "../components/Assessment/AssessmentNavigation";
 import ProgressIndicator from "../components/Assessment/ProgressIndicator";
 
-function AssessmentPage() {
+function AssessmentPage({
+    assessmentToken,
+    onRetake,
+    onExit,
+    retakeLoading,
+    retakeError,
+}) {
     const [questions, setQuestions] = useState([]);
-    const [currentIndex, setCurrentIndex] = useState(0);
+    const [currentIndex, setCurrentIndex] = useState(() => {
+        return Number(
+            localStorage.getItem(`currentQuestionIndex_${assessmentToken}`)
+        ) || 0;
+    });
+
     const [answers, setAnswers] = useState({});
+    const [answersLoaded, setAnswersLoaded] = useState(false);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [validationMessage, setValidationMessage] = useState("");
     const [submitted, setSubmitted] = useState(false);
+    const [submitError, setSubmitError] = useState("");
+    const [submitting, setSubmitting] = useState(false);
+    const [exiting, setExiting] = useState(false);
+    const [exitError, setExitError] = useState("");
 
+    // Restore the existing assessment session
     useEffect(() => {
-        const fetchQuestions = async () => {
+        const fetchSession = async () => {
             try {
-                const response = await api.get("/assessment/questions");
-                setQuestions(response.data.data);
+                const response = await api.get(
+                    `/assessment/session/${assessmentToken}`
+                );
+
+                const session = response.data.data ?? response.data;
+
+                setQuestions(session.questions || []);
+
+                const restoredAnswers = {};
+
+                (session.answers || []).forEach((answer) => {
+                    restoredAnswers[answer.questionId] = {
+                        selectedOption: answer.selectedOption || "",
+                        explanation: answer.explanation || "",
+                    };
+                });
+
+                setAnswers(restoredAnswers);
+
+                const savedIndex = Number(
+                    localStorage.getItem(
+                        `currentQuestionIndex_${assessmentToken}`
+                    )
+                ) || 0;
+
+                setCurrentIndex(
+                    Math.min(
+                        savedIndex,
+                        Math.max(session.questions.length - 1, 0)
+                    )
+                );
+
+                setSubmitted(session.status === "completed");
+                setAnswersLoaded(true);
             } catch (err) {
-                console.error("Failed to fetch questions:", err);
-                setError("Unable to load questions. Please try again.");
+                console.error("Failed to restore assessment session:", err);
+                setError(
+                    "Unable to restore your assessment session. It may have expired."
+                );
             } finally {
                 setLoading(false);
             }
         };
 
-        fetchQuestions();
-    }, []);
+        fetchSession();
+    }, [assessmentToken]);
+
+    // Save current question number
+    useEffect(() => {
+        if (questions.length > 0) {
+            localStorage.setItem(
+                `currentQuestionIndex_${assessmentToken}`,
+                currentIndex.toString()
+            );
+        }
+    }, [currentIndex, questions, assessmentToken]);
+
+    // Automatically save answers to MongoDB
+    useEffect(() => {
+        if (!answersLoaded || questions.length === 0 || submitted) {
+            return;
+        }
+
+        const saveAnswers = async () => {
+            const formattedAnswers = questions.map((question) => ({
+                questionId: question._id,
+                selectedOption:
+                    answers[question._id]?.selectedOption || "",
+                explanation:
+                    answers[question._id]?.explanation || "",
+            }));
+
+            try {
+                await api.patch(
+                    `/assessment/session/${assessmentToken}/answers`,
+                    { answers: formattedAnswers }
+                );
+
+                console.log("Answers saved successfully.");
+            } catch (err) {
+                console.error("Failed to save answers:", err);
+            }
+        };
+
+        const timeoutId = setTimeout(saveAnswers, 500);
+
+        return () => clearTimeout(timeoutId);
+    }, [answers, answersLoaded, questions, assessmentToken, submitted]);
 
     const currentQuestion = questions[currentIndex];
 
@@ -41,7 +134,6 @@ function AssessmentPage() {
             explanation: "",
         }
         : {};
-
 
     const updateAnswer = (field, value) => {
         setAnswers((previousAnswers) => ({
@@ -57,7 +149,6 @@ function AssessmentPage() {
 
         setValidationMessage("");
     };
-
 
     const validateCurrentAnswer = () => {
         if (!currentAnswer.selectedOption) {
@@ -84,10 +175,77 @@ function AssessmentPage() {
         setCurrentIndex((index) => index - 1);
     };
 
-    const handleSubmit = () => {
-        if (!validateCurrentAnswer()) return;
+    // Submit assessment
+    const handleSubmit = async () => {
+        if (!validateCurrentAnswer() || submitting) return;
 
-        setSubmitted(true);
+        setSubmitting(true);
+        setSubmitError("");
+
+        const formattedAnswers = questions.map((question) => ({
+            questionId: question._id,
+            selectedOption:
+                answers[question._id]?.selectedOption || "",
+            explanation:
+                answers[question._id]?.explanation || "",
+        }));
+
+        try {
+            await api.patch(
+                `/assessment/session/${assessmentToken}/answers`,
+                { answers: formattedAnswers }
+            );
+
+            await api.post(
+                `/assessment/session/${assessmentToken}/submit`
+            );
+
+            setSubmitted(true);
+        } catch (err) {
+            console.error("Assessment submission failed:", err);
+
+            setSubmitError(
+                err.response?.data?.message ||
+                "Unable to submit assessment. Please try again."
+            );
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    // Exit assessment
+    const handleExit = async () => {
+        if (exiting) return;
+
+        const confirmed = window.confirm(
+            "Are you sure you want to exit the assessment? Your answers and progress will be permanently discarded."
+        );
+
+        if (!confirmed) return;
+
+        try {
+            setExiting(true);
+            setExitError("");
+
+            await api.delete(
+                `/assessment/session/${assessmentToken}/exit`
+            );
+
+            localStorage.removeItem(
+                `currentQuestionIndex_${assessmentToken}`
+            );
+
+            onExit();
+        } catch (err) {
+            console.error("Assessment exit failed:", err);
+
+            setExitError(
+                err.response?.data?.message ||
+                "Unable to exit assessment. Please try again."
+            );
+        } finally {
+            setExiting(false);
+        }
     };
 
     if (loading) {
@@ -102,33 +260,68 @@ function AssessmentPage() {
         return <main className="assessment-page">No questions available.</main>;
     }
 
+    // Completed assessment screen
     if (submitted) {
         return (
             <main className="assessment-page">
                 <header className="assessment-header">
-                    <h2 className="brand-name">BeyondMarks<span>.</span></h2>
+                    <h2 className="brand-name">
+                        BeyondMarks<span>.</span>
+                    </h2>
                     <p>Learn • Understand • Grow</p>
                 </header>
 
                 <section className="submission-page">
                     <h1>Assessment Submitted!</h1>
-                    <p>Your answers have been recorded for this session.</p>
+                    <p>Your answers have been recorded successfully.</p>
                     <p>
                         AI evaluation will be available in the next development milestone.
                     </p>
+
+                    <button
+                        className="retake-button"
+                        onClick={onRetake}
+                        disabled={retakeLoading}
+                    >
+                        {retakeLoading
+                            ? "Starting New Assessment..."
+                            : "Retake Assessment"}
+                    </button>
+
+                    {retakeError && (
+                        <p className="validation-message">{retakeError}</p>
+                    )}
                 </section>
             </main>
         );
     }
 
+    // Active assessment screen
     return (
         <main className="assessment-page">
             <header className="assessment-header">
-                <h2 className="brand-name">BeyondMarks<span>.</span></h2>
-                <p>Learn • Understand • Grow</p>
+                <h2 className="brand-name">
+                    BeyondMarks<span>.</span>
+                </h2>
+
+                <div className="assessment-header-actions">
+                    <p>Learn • Understand • Grow</p>
+
+                    <button
+                        className="exit-button"
+                        onClick={handleExit}
+                        disabled={exiting}
+                    >
+                        {exiting ? "Exiting..." : "Exit Test"}
+                    </button>
+                </div>
             </header>
 
             <section className="assessment-content">
+                {exitError && (
+                    <p className="validation-message">{exitError}</p>
+                )}
+
                 <ProgressIndicator
                     currentIndex={currentIndex}
                     totalQuestions={questions.length}
@@ -143,16 +336,26 @@ function AssessmentPage() {
                 <OptionSelection
                     options={currentQuestion.options}
                     selectedOption={currentAnswer.selectedOption}
-                    onSelect={(option) => updateAnswer("selectedOption", option)}
+                    onSelect={(option) =>
+                        updateAnswer("selectedOption", option)
+                    }
                 />
 
                 <ExplanationInput
                     value={currentAnswer.explanation}
-                    onChange={(value) => updateAnswer("explanation", value)}
+                    onChange={(value) =>
+                        updateAnswer("explanation", value)
+                    }
                 />
 
                 {validationMessage && (
-                    <p className="validation-message">{validationMessage}</p>
+                    <p className="validation-message">
+                        {validationMessage}
+                    </p>
+                )}
+
+                {submitError && (
+                    <p className="validation-message">{submitError}</p>
                 )}
 
                 <AssessmentNavigation

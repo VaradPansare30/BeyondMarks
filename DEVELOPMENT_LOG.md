@@ -109,14 +109,14 @@ Successfully integrated the backend with MongoDB Atlas and populated the BeyondM
 
 ---
 
-## Activity 5: Assessment Session Management and Answer Persistence
+## Activity 5: Assessment Session Management, Answer Persistence and Exit Functionality
 
 **Date:** 19 December 2026  
 **AI Tool:** ChatGPT
 
 ### Objective
 
-To implement assessment session management and enable saving and restoring students' answers.
+To implement assessment session management, enable saving and restoring students' answers, and provide a controlled way to exit an ongoing assessment.
 
 ### Work Performed
 
@@ -124,16 +124,23 @@ To implement assessment session management and enable saving and restoring stude
 - Implemented APIs for creating, retrieving, and saving assessment sessions.
 - Added unique session token generation and one-hour session expiry.
 - Ensured that saved answers and the original question order are preserved during session retrieval.
+- Implemented an API to delete an active assessment session when a student chooses to exit.
+- Added an Exit Test option with a confirmation prompt in the assessment interface.
+- Integrated frontend and backend exit functionality to delete the active session and clear the corresponding local storage data.
+- Ensured completed assessment sessions are not affected by the exit functionality.
 
 ### Testing and Verification
 
 - Successfully created assessment sessions with 3 randomized questions.
 - Verified that selected options and written explanations were saved correctly.
 - Retrieved existing sessions and confirmed that questions and answers were restored in their original order.
+- Tested the Exit Test confirmation prompt and verified that cancelling preserves the ongoing assessment.
+- Confirmed that exiting an active assessment deletes its session from MongoDB and returns the student to the welcome page.
+- Verified that the Exit Test option is not displayed after assessment submission.
 
 ### Result
 
-Successfully implemented and tested the backend APIs for assessment session management and answer persistence.
+Successfully implemented and tested assessment session management, answer persistence, and controlled assessment exit functionality across the frontend and backend.
 
 ---
 

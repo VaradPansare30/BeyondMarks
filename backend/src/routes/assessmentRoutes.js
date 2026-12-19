@@ -229,4 +229,98 @@ router.patch("/session/:token/answers", async (req, res) => {
     }
 });
 
+// Complete an assessment session
+router.post("/session/:token/submit", async (req, res) => {
+    try {
+        const submission = await Submission.findOne({
+            assessmentToken: req.params.token,
+            expiresAt: { $gt: new Date() },
+            status: "in-progress",
+        });
+
+        if (!submission) {
+            return res.status(404).json({
+                success: false,
+                message: "Assessment session not found, expired, or already submitted",
+            });
+        }
+
+        // Ensure every question has an answer and explanation
+        const allAnswered = submission.questionIds.every((questionId) => {
+            const answer = submission.answers.find(
+                (item) => item.questionId.toString() === questionId.toString()
+            );
+
+            return (
+                answer &&
+                answer.selectedOption.trim() !== "" &&
+                answer.explanation.trim() !== ""
+            );
+        });
+
+        if (!allAnswered) {
+            return res.status(400).json({
+                success: false,
+                message: "Please answer all questions before submitting",
+            });
+        }
+
+        submission.status = "completed";
+
+        // Evaluation will be added in the next milestone
+        submission.result = {
+            evaluationStatus: "pending",
+            message: "Assessment submitted. AI evaluation is pending.",
+        };
+
+        await submission.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Assessment submitted successfully",
+            status: submission.status,
+            result: submission.result,
+        });
+
+    } catch (error) {
+        console.error("Assessment submission error:", error.message);
+
+        res.status(500).json({
+            success: false,
+            message: "Unable to submit assessment",
+        });
+    }
+});
+
+// Exit an assessment session
+router.delete("/session/:token/exit", async (req, res) => {
+    try {
+        const submission = await Submission.findOneAndDelete({
+            assessmentToken: req.params.token,
+            expiresAt: { $gt: new Date() },
+            status: "in-progress",
+        });
+
+        if (!submission) {
+            return res.status(404).json({
+                success: false,
+                message: "Active assessment session not found or already completed",
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Assessment exited successfully",
+        });
+
+    } catch (error) {
+        console.error("Assessment exit error:", error.message);
+
+        res.status(500).json({
+            success: false,
+            message: "Unable to exit assessment",
+        });
+    }
+});
+
 module.exports = router;
