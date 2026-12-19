@@ -1,38 +1,62 @@
-import { useEffect, useState } from "react";
-import { checkBackendHealth } from "./services/api";
+import { useState } from "react";
+import "./App.css";
+import api from "./services/api";
+
+import StartPage from "./pages/StartPage";
+import AssessmentPage from "./pages/AssessmentPage";
 
 function App() {
-  const [backendStatus, setBackendStatus] = useState("Checking...");
+  const [assessmentToken, setAssessmentToken] = useState(
+    localStorage.getItem("assessmentToken")
+  );
 
-  useEffect(() => {
-    const checkConnection = async () => {
-      try {
-        const data = await checkBackendHealth();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-        if (data.server === "running") {
-          setBackendStatus("Connected");
-        } else {
-          setBackendStatus("Unavailable");
-        }
-      } catch (error) {
-        setBackendStatus("Unable to connect");
-        console.error("Backend connection failed:", error);
-      }
-    };
+  const startAssessment = async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-    checkConnection();
-  }, []);
+      const response = await api.post("/assessment/start");
+
+      const token = response.data.assessmentToken;
+
+      localStorage.setItem("assessmentToken", token);
+      setAssessmentToken(token);
+    } catch (err) {
+      console.error("Failed to start assessment:", err);
+      setError("Unable to start assessment. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const exitAssessment = () => {
+    localStorage.removeItem("assessmentToken");
+    localStorage.removeItem(`currentQuestionIndex_${assessmentToken}`);
+    setAssessmentToken(null);
+  };
+
+  if (assessmentToken) {
+    return (
+      <AssessmentPage
+        key={assessmentToken}
+        assessmentToken={assessmentToken}
+        onRetake={startAssessment}
+        onExit={exitAssessment}
+        retakeLoading={loading}
+        retakeError={error}
+      />
+    );
+  }
 
   return (
-    <main>
-      <h1>AI-Powered Educational Assessment Platform</h1>
-
-      <p>
-        Evaluate conceptual understanding, not just exact answers.
-      </p>
-
-      <p>Backend Status: {backendStatus}</p>
-    </main>
+    <StartPage
+      onStart={startAssessment}
+      loading={loading}
+      error={error}
+    />
   );
 }
 
