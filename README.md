@@ -255,5 +255,3 @@ ChatGPT was also used for implementation guidance, code generation, debugging, A
 **Repository:** https://github.com/VaradPansare30/BeyondMarks
 
 ---
-
-*BeyondMarks is currently under development.*
