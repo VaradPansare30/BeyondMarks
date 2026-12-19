@@ -107,4 +107,34 @@ Successfully integrated the backend with MongoDB Atlas and populated the BeyondM
 
 ---
 
+---
+
+## Activity 5: Assessment Session Management and Answer Persistence
+
+**Date:** 19 December 2026  
+**AI Tool:** ChatGPT
+
+### Objective
+
+To implement assessment session management and enable saving and restoring students' answers.
+
+### Work Performed
+
+- Created a Submission model to store assessment sessions and student responses.
+- Implemented APIs for creating, retrieving, and saving assessment sessions.
+- Added unique session token generation and one-hour session expiry.
+- Ensured that saved answers and the original question order are preserved during session retrieval.
+
+### Testing and Verification
+
+- Successfully created assessment sessions with 3 randomized questions.
+- Verified that selected options and written explanations were saved correctly.
+- Retrieved existing sessions and confirmed that questions and answers were restored in their original order.
+
+### Result
+
+Successfully implemented and tested the backend APIs for assessment session management and answer persistence.
+
+---
+
 *Further development activities and CodeZero-assisted tasks will be documented as the project progresses.*

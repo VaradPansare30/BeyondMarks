@@ -14,16 +14,24 @@ The platform aims to analyze students' answers and explanations to identify thei
 - Detect common misconceptions.
 - Provide constructive, AI-generated feedback.
 
-## 2. Planned Features
+## 2. Features
+
+### Implemented
 
 - Randomized multiple-choice assessments.
 - Student-submitted explanations for answers.
+- Assessment session creation and retrieval.
+- Saving answers and restoring assessment progress.
+- Backend APIs for managing assessment sessions.
+- MongoDB integration for storing questions and assessment data.
+
+### Planned
+
 - Semantic similarity and conceptual analysis.
 - AI-assisted evaluation using contextual understanding.
 - Partial credit based on conceptual accuracy.
 - Personalized feedback highlighting strengths and knowledge gaps.
-
-*Note: These are planned features and will be updated as implementation progresses.*
+- Detection of common misconceptions.
 
 ## 3. Technologies Used
 
@@ -32,8 +40,8 @@ The platform aims to analyze students' answers and explanations to identify thei
 | Frontend | React.js, Vite |
 | Backend | Node.js, Express.js |
 | Database | MongoDB Atlas, Mongoose |
-| Natural Language Processing | TF-IDF, Sentence Embeddings |
-| AI Integration | Groq API |
+| Natural Language Processing | TF-IDF, Sentence Embeddings (Planned) |
+| AI Integration | Groq API (Planned) |
 | API Communication | Axios |
 | Version Control | Git, GitHub |
 
@@ -42,47 +50,119 @@ The platform aims to analyze students' answers and explanations to identify thei
 BeyondMarks follows a client-server architecture consisting of the following components:
 
 - **Frontend:** Handles the user interface, assessments, and submission of answers.
-- **Backend:** Manages API requests, assessment logic, and evaluation.
+- **Backend:** Manages API requests, assessment logic, session management, and evaluation.
 - **Database:** Stores questions, reference answers, and assessment-related information.
-- **AI/NLP Layer:** Analyzes student explanations and assists in evaluating conceptual understanding.
+- **AI/NLP Layer:** Planned component responsible for analyzing student explanations and assisting in evaluating conceptual understanding.
 
-## 5. Current Development Status
+## 5. Setup and Installation
 
-- [x] Initial frontend setup
-- [x] Initial backend setup
-- [x] Frontend-backend API communication
-- [x] GitHub repository setup
-- [ ] MongoDB database integration
-- [ ] Assessment module
-- [ ] NLP evaluation
-- [ ] AI-assisted feedback
-- [ ] Testing and validation
+### Prerequisites
 
-## 6. Setup and Installation
+Make sure the following are installed on your system:
 
-Installation instructions, environment configuration, and application execution steps will be added as development progresses.
+- Node.js and npm
+- Git
+- MongoDB Atlas account
 
-## 7. Screenshots and Demonstration
+### Step 1: Clone the Repository
+
+Open a terminal and run:
+
+```bash
+git clone https://github.com/VaradPansare30/BeyondMarks.git
+cd BeyondMarks
+```
+
+### Step 2: Install Dependencies
+
+Install the root dependencies:
+
+```bash
+npm install
+```
+
+Install backend dependencies:
+
+```bash
+cd backend
+npm install
+cd ..
+```
+
+Install frontend dependencies:
+
+```bash
+cd frontend
+npm install
+cd ..
+```
+
+### Step 3: Configure MongoDB Atlas
+
+1. Log in to your MongoDB Atlas account.
+2. Create a cluster or use an existing cluster.
+3. Create a database user with the necessary database access.
+4. Configure Network Access to allow connections from your machine.
+5. Create a database named `BeyondMarks`.
+
+Inside the `backend` folder, create a file named `.env`.
+
+Add the following:
+
+```env
+PORT=4000
+MONGODB_URI=your_mongodb_connection_string
+ASSESSMENT_QUESTION_COUNT=3
+```
+
+Replace `your_mongodb_connection_string` with your MongoDB Atlas connection string.
+
+Make sure the connection string uses the `BeyondMarks` database.
+
+### Step 4: Seed the Database
+
+From the project root directory, execute:
+
+```bash
+npm run seed
+```
+
+This will insert the predefined assessment questions into MongoDB.
+
+### Step 5: Start the Application
+
+From the project root directory, run:
+
+```bash
+npm run dev
+```
+
+This starts both the frontend and backend development servers.
+
+### Step 6: Access the Application
+
+Open the following addresses in your browser:
+
+- **Frontend:** http://localhost:5173
+- **Backend Health Check:** http://localhost:4000/api/health
+
+The application is now running locally.
+
+**Note:** Keep your `.env` file private. Do not upload database credentials or API keys to GitHub.
+
+## 6. Screenshots and Demonstration
 
 Screenshots and demonstration links will be added after the main application functionality is implemented.
 
-## 8. AI Development Experience – CodeZero
+## 7. AI Development Experience – CodeZero
 
 CodeZero is being used as an AI-assisted development tool during selected stages of the project.
 
-It assists with project planning, selected development tasks, and reviewing implementation decisions. Its contributions and the tasks performed with its assistance are being documented throughout development.
+It assists with project planning, selected development tasks, and reviewing implementation decisions.
 
-### Specific CodeZero-Assisted Tasks
+The tasks performed with AI assistance and their respective contributions are documented in the project's `DEVELOPMENT_LOG.md` file.
 
-The following section will document 3–5 specific tasks performed with CodeZero assistance:
-
-1. Project ideation and initial architecture planning.
-2. Initial project structure review and setup assistance.
-3. Additional development task – To be updated.
-4. Additional development task – To be updated.
-5. Additional development task – To be updated.
-
-## 9. GitHub Repository
+## 8. GitHub Repository
 
 **Repository:** https://github.com/VaradPansare30/BeyondMarks
 
