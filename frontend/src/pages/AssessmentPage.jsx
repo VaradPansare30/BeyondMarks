@@ -28,6 +28,7 @@ function AssessmentPage({
     const [error, setError] = useState("");
     const [validationMessage, setValidationMessage] = useState("");
     const [submitted, setSubmitted] = useState(false);
+    const [result, setResult] = useState(null);
     const [submitError, setSubmitError] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const [exiting, setExiting] = useState(false);
@@ -70,6 +71,7 @@ function AssessmentPage({
                 );
 
                 setSubmitted(session.status === "completed");
+                setResult(session.result || null);
                 setAnswersLoaded(true);
             } catch (err) {
                 console.error("Failed to restore assessment session:", err);
@@ -196,10 +198,11 @@ function AssessmentPage({
                 { answers: formattedAnswers }
             );
 
-            await api.post(
+            const response = await api.post(
                 `/assessment/session/${assessmentToken}/submit`
             );
 
+            setResult(response.data.result);
             setSubmitted(true);
         } catch (err) {
             console.error("Assessment submission failed:", err);
@@ -252,16 +255,8 @@ function AssessmentPage({
         return <main className="assessment-page">Loading assessment...</main>;
     }
 
+
     if (error) {
-        return <main className="assessment-page">{error}</main>;
-    }
-
-    if (questions.length === 0) {
-        return <main className="assessment-page">No questions available.</main>;
-    }
-
-    // Completed assessment screen
-    if (submitted) {
         return (
             <main className="assessment-page">
                 <header className="assessment-header">
@@ -271,30 +266,248 @@ function AssessmentPage({
                     <p>Learn • Understand • Grow</p>
                 </header>
 
-                <section className="submission-page">
-                    <h1>Assessment Submitted!</h1>
-                    <p>Your answers have been recorded successfully.</p>
+                <section className="session-error-card">
+                    <div className="error-icon">!</div>
+
+                    <h1>Assessment Session Expired</h1>
+
                     <p>
-                        AI evaluation will be available in the next development milestone.
+                        Your assessment session has expired.
+                        Assessment sessions remain active for one hour.
+                    </p>
+
+                    <p>
+                        Start a new assessment to continue learning.
                     </p>
 
                     <button
                         className="retake-button"
-                        onClick={onRetake}
-                        disabled={retakeLoading}
+                        onClick={onExit}
                     >
-                        {retakeLoading
-                            ? "Starting New Assessment..."
-                            : "Retake Assessment"}
+                        Back to Home
                     </button>
-
-                    {retakeError && (
-                        <p className="validation-message">{retakeError}</p>
-                    )}
                 </section>
             </main>
         );
     }
+
+
+    if (questions.length === 0) {
+        return <main className="assessment-page">No questions available.</main>;
+    }
+
+
+    // Completed assessment screen
+
+    if (submitted) {
+        if (!result || result.evaluationStatus !== "completed") {
+            return (
+                <main className="assessment-page">
+                    <header className="assessment-header">
+                        <h2 className="brand-name">
+                            BeyondMarks<span>.</span>
+                        </h2>
+                        <p>Learn • Understand • Grow</p>
+                    </header>
+
+                    <section className="session-error-card">
+                        <h1>Evaluation Unavailable</h1>
+                        <p>Your assessment was submitted, but its evaluation
+                            results are not currently available.</p>
+                        <button className="retake-button" onClick={onRetake}
+                            disabled={retakeLoading}>
+                            {retakeLoading ? "Starting..." : "Retake Assessment"}
+                        </button>
+                    </section>
+                </main>
+            );
+        }
+
+        const score = Number(result.totalScore || 0);
+        const questionResults = result.questionResults || [];
+
+        return (
+            <main className="assessment-page results-layout">
+                <header className="assessment-header">
+                    <h2 className="brand-name">
+                        BeyondMarks<span>.</span>
+                    </h2>
+                    <p>Learn • Understand • Grow</p>
+                </header>
+
+                <section className="results-container">
+                    <div className="results-heading">
+                        <div>
+                            <span className="results-eyebrow">ASSESSMENT COMPLETE</span>
+                            <h1>Your Learning Report</h1>
+                            <p>Here's what your answers tell us about your understanding.</p>
+                        </div>
+                        <div className="score-summary">
+                            <span>OVERALL SCORE</span>
+                            <strong>{score.toFixed(2)}</strong>
+                            <small>out of {result.maxScore || 100}</small>
+                        </div>
+                    </div>
+
+                    <div className="performance-grid">
+                        <div className="performance-card">
+                            <span>Questions evaluated</span>
+                            <strong>{questionResults.length}</strong>
+                        </div>
+                        <div className="performance-card">
+                            <span>Correct MCQs</span>
+                            <strong>
+                                {questionResults.filter(
+                                    item => item.evaluation.mcq_correct
+                                ).length}/{questionResults.length}
+                            </strong>
+                        </div>
+                        <div className="performance-card">
+                            <span>Concepts identified</span>
+                            <strong>
+                                {questionResults.reduce(
+                                    (total, item) =>
+                                        total + (item.evaluation.concepts_understood?.length || 0),
+                                    0
+                                )}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div className="results-section-heading">
+                        <h2>Question-wise Analysis</h2>
+                        <p>Explore your understanding of each topic.</p>
+                    </div>
+
+                    <div className="question-results-list">
+                        {questionResults.map((item, index) => {
+                            const evaluation = item.evaluation;
+                            const questionScore = Number(
+                                evaluation.score_breakdown.total_score || 0
+                            );
+
+                            return (
+                                <article className="result-card" key={item.questionId}>
+                                    <div className="result-card-header">
+                                        <div>
+                                            <span className="question-label">
+                                                QUESTION {index + 1}
+                                            </span>
+                                            <h3>{item.topic}</h3>
+                                        </div>
+
+                                        <div className="question-score">
+                                            <strong>{questionScore.toFixed(1)}</strong>
+                                            <span>/ 100</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="metric-group">
+                                        <div className="metric">
+                                            <div className="metric-label">
+                                                <span>Answer accuracy</span>
+                                                <strong>{evaluation.accuracy}%</strong>
+                                            </div>
+                                            <div className="metric-track">
+                                                <div
+                                                    className="metric-fill accuracy-fill"
+                                                    style={{ width: `${evaluation.accuracy}%` }}
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="metric">
+                                            <div className="metric-label">
+                                                <span>Concept coverage</span>
+                                                <strong>{evaluation.concept_coverage}%</strong>
+                                            </div>
+                                            <div className="metric-track">
+                                                <div
+                                                    className="metric-fill coverage-fill"
+                                                    style={{ width: `${evaluation.concept_coverage}%` }}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="concept-grid">
+                                        <div className="concept-panel understood-panel">
+                                            <h4>✓ What you understood</h4>
+                                            {evaluation.concepts_understood?.length ? (
+                                                <ul>
+                                                    {evaluation.concepts_understood.map(
+                                                        (concept, i) => <li key={i}>{concept}</li>
+                                                    )}
+                                                </ul>
+                                            ) : (
+                                                <p>No concepts identified yet.</p>
+                                            )}
+                                        </div>
+
+                                        <div className="concept-panel missing-panel">
+                                            <h4>↗ Areas to improve</h4>
+                                            {evaluation.missing_concepts?.length ? (
+                                                <ul>
+                                                    {evaluation.missing_concepts.map(
+                                                        (concept, i) => <li key={i}>{concept}</li>
+                                                    )}
+                                                </ul>
+                                            ) : (
+                                                <p>No missing concepts identified.</p>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {evaluation.misconceptions_detected?.length > 0 && (
+                                        <div className="misconception-panel">
+                                            <h4>Misconceptions detected</h4>
+                                            <ul>
+                                                {evaluation.misconceptions_detected.map(
+                                                    (misconception, i) =>
+                                                        <li key={i}>{misconception}</li>
+                                                )}
+                                            </ul>
+                                        </div>
+                                    )}
+
+                                    <div className="feedback-panel">
+                                        <h4>AI Feedback</h4>
+                                        <p>{evaluation.feedback}</p>
+                                    </div>
+
+                                    <div className="mcq-status">
+                                        <span>Multiple-choice answer</span>
+                                        <strong className={
+                                            evaluation.mcq_correct ? "correct-status" : "incorrect-status"
+                                        }>
+                                            {evaluation.mcq_correct ? "✓ Correct" : "✕ Incorrect"}
+                                        </strong>
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </div>
+
+                    <div className="results-footer">
+                        <p>Keep learning. Every concept you improve takes you one step further.</p>
+
+                        <button
+                            className="retake-button"
+                            onClick={onRetake}
+                            disabled={retakeLoading}
+                        >
+                            {retakeLoading ? "Starting..." : "Take Another Assessment"}
+                        </button>
+
+                        {retakeError && (
+                            <p className="validation-message">{retakeError}</p>
+                        )}
+                    </div>
+                </section>
+            </main>
+        );
+    }
+
 
     // Active assessment screen
     return (

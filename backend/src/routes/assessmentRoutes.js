@@ -4,10 +4,14 @@ const express = require("express");
 const Question = require("../models/Question");
 const crypto = require("crypto");
 const Submission = require("../models/Submission");
+const axios = require("axios");
 
 const router = express.Router();
 
 const DEFAULT_ASSESSMENT_QUESTION_COUNT = 3;
+
+const AI_EVALUATOR_URL =
+    process.env.AI_EVALUATOR_URL || "http://127.0.0.1:8000";
 
 const getAssessmentQuestionCount = () => {
     const rawValue = process.env.ASSESSMENT_QUESTION_COUNT;
@@ -230,6 +234,8 @@ router.patch("/session/:token/answers", async (req, res) => {
 });
 
 // Complete an assessment session
+
+// Complete an assessment session
 router.post("/session/:token/submit", async (req, res) => {
     try {
         const submission = await Submission.findOne({
@@ -265,32 +271,99 @@ router.post("/session/:token/submit", async (req, res) => {
             });
         }
 
+        // Retrieve complete questions from MongoDB
+        const fullQuestions = await Question.find({
+            _id: { $in: submission.questionIds },
+        });
+
+        // Preserve the original assessment question order
+        const questionMap = new Map(
+            fullQuestions.map((question) => [
+                question._id.toString(),
+                question,
+            ])
+        );
+
+        const evaluationResults = [];
+
+        // Evaluate each answer using the Python AI service
+        for (const questionId of submission.questionIds) {
+            const question = questionMap.get(questionId.toString());
+
+            if (!question) {
+                throw new Error("An assessment question could not be found.");
+            }
+
+            const answer = submission.answers.find(
+                (item) =>
+                    item.questionId.toString() === questionId.toString()
+            );
+
+            // Compare the selected option with the correct option
+            const mcqCorrect =
+                answer.selectedOption === question.correctAnswer;
+
+            // Send the student's explanation to FastAPI
+            const response = await axios.post(
+                `${AI_EVALUATOR_URL}/evaluate`,
+                {
+                    student_answer: answer.explanation,
+                    reference_explanation: question.referenceExplanation,
+                    key_concepts: question.keyConcepts,
+                    misconceptions: question.misconceptions,
+                    mcq_correct: mcqCorrect,
+                },
+                {
+                    timeout: 60000,
+                }
+            );
+
+            evaluationResults.push({
+                questionId: question._id,
+                topic: question.topic,
+                evaluation: response.data,
+            });
+        }
+
+        // Calculate the average score across all questions
+        const totalScore = evaluationResults.reduce(
+            (sum, item) =>
+                sum + item.evaluation.score_breakdown.total_score,
+            0
+        ) / evaluationResults.length;
+
+        // Save completed assessment and AI evaluation results
         submission.status = "completed";
 
-        // Evaluation will be added in the next milestone
         submission.result = {
-            evaluationStatus: "pending",
-            message: "Assessment submitted. AI evaluation is pending.",
+            evaluationStatus: "completed",
+            questionResults: evaluationResults,
+            totalScore: Math.round(totalScore * 100) / 100,
+            maxScore: 100,
         };
 
         await submission.save();
 
         res.status(200).json({
             success: true,
-            message: "Assessment submitted successfully",
+            message: "Assessment evaluated and submitted successfully",
             status: submission.status,
             result: submission.result,
         });
 
     } catch (error) {
-        console.error("Assessment submission error:", error.message);
+        console.error(
+            "Assessment submission error:",
+            error.response?.data || error.message
+        );
 
-        res.status(500).json({
+        res.status(502).json({
             success: false,
-            message: "Unable to submit assessment",
+            message: "AI evaluation failed. Please try submitting again.",
         });
     }
 });
+
 
 // Exit an assessment session
 router.delete("/session/:token/exit", async (req, res) => {

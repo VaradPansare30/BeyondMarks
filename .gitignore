@@ -1,11 +1,29 @@
-﻿node_modules/
+﻿# Node.js dependencies
+node_modules/
+
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
+
+# Build outputs
 dist/
 build/
+
+# Python virtual environments and cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# IDE and editor files
 .vscode/
 .idea/
 *.swp
 *~
+
+# Operating system files
 .DS_Store
+Thumbs.db
